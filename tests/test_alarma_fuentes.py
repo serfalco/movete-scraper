@@ -25,6 +25,13 @@ class FuentesQueSeCayeronTests(unittest.TestCase):
         hoy = {"genda": "cache", "comunidad": "vencida"}
         self.assertEqual(fuentes_que_se_cayeron(previa, hoy), [])
 
+    def test_sala_chica_no_avisa(self):
+        # Caso real 01-02/12/2026: coliseo y opera con 1 evento cada una.
+        previa = {"estado": {"coliseo": "ok", "opera": "ok", "teatrocerca": "ok"},
+                  "por_fuente": {"coliseo": 1, "opera": 2, "teatrocerca": 11}}
+        hoy = {"coliseo": "cache", "opera": "cache", "teatrocerca": "cache"}
+        self.assertEqual(fuentes_que_se_cayeron(previa, hoy), ["teatrocerca"])
+
     def test_fuente_en_pausa_no_avisa(self):
         # Pasada del domingo: passline no se scrapea, sale de su respaldo.
         previa = {"estado": {"passline": "ok"}}

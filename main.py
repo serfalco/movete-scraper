@@ -119,6 +119,13 @@ def _leer_salud() -> dict:
 # alguien cargue algo en movete.info/sumar/.
 SIN_ALARMA_POR_CERO = ("comunidad", "planilla")
 
+# Una sala chica que se cae no es motivo para poner la corrida en rojo: el
+# 01 y el 02/12/2026 Coliseo y Ópera (1 evento cada una) cayeron al respaldo
+# y la pre-edición salió en rojo dos días seguidos por 2 tarjetas. Debajo de
+# este piso (eventos en la corrida anterior) la fuente no dispara la alarma.
+# Las troncales y la caída del total siguen avisando como siempre.
+MIN_EVENTOS_ALARMA = 3
+
 
 def fuentes_que_se_cayeron(salud_previa: dict, estado_fuente: dict[str, str]) -> list[str]:
     """Fuentes no troncales que en la corrida anterior scrapeaban en vivo y hoy no.
@@ -133,6 +140,9 @@ def fuentes_que_se_cayeron(salud_previa: dict, estado_fuente: dict[str, str]) ->
     for nombre, estado in estado_fuente.items():
         if (nombre in FUENTES_TRONCALES or nombre in SIN_ALARMA_POR_CERO
                 or estado in ("ok", "pausa")):
+            continue
+        if (nombre in por_fuente_previo
+                and int(por_fuente_previo.get(nombre) or 0) < MIN_EVENTOS_ALARMA):
             continue
         if estado_previo:
             antes_ok = estado_previo.get(nombre) == "ok"
