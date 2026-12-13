@@ -17,7 +17,8 @@ import sys
 from collections import Counter
 from datetime import date, datetime
 
-from core.normalizar import agrupar_recorridos, deduplicar, es_futuro, en_sala_cerrada
+from core.normalizar import (agrupar_recorridos, deduplicar, es_futuro, en_sala_cerrada,
+                             horarios_en_conflicto)
 
 from scrapers import (
     livepass,
@@ -169,6 +170,28 @@ def _guardar_salud(total: int, por_fuente: dict[str, int],
         print(f" [AVISO] no se pudo guardar {SALUD_PATH} - {e}")
 
 
+REVISAR_PATH = "_revisar.json"
+
+
+def _guardar_revisar(conflictos: list[dict]) -> None:
+    """Casos para que una persona mire: hoy, horarios que no coinciden entre
+    fuentes. Se publica uno y la tarjeta dice "confirmá el horario"; acá
+    queda el detalle. Lo lee el chequeo de los martes."""
+    print(f"\n--- Horarios que no coinciden entre fuentes: {len(conflictos)} ---")
+    for c in conflictos:
+        print(f" {c['dia']} {c['titulo']} ({c['lugar']}): se publica {c['se_publica']}, "
+              f"otra fuente dice {c['otra_fuente']}")
+    if not CACHE_DIR:
+        return
+    try:
+        os.makedirs(CACHE_DIR, exist_ok=True)
+        with open(os.path.join(CACHE_DIR, REVISAR_PATH), "w", encoding="utf-8") as f:
+            json.dump({"generado": datetime.now().isoformat(timespec="seconds"),
+                       "horarios_en_conflicto": conflictos}, f, ensure_ascii=False, indent=2)
+    except OSError as e:
+        print(f" [AVISO] no se pudo guardar {REVISAR_PATH}: {e}")
+
+
 def main() -> int:
     print("======= MoVeTe Scraper =======")
     print(f"Fecha: {date.today().isoformat()}")
@@ -272,6 +295,8 @@ def main() -> int:
         eventos.append(evento)
 
     eventos = deduplicar(eventos)
+    eventos, conflictos = horarios_en_conflicto(eventos)
+    _guardar_revisar(conflictos)
 
     def _nombrar_recorrido(grupo):
         if grupo[0].get("fuente") == "genda":

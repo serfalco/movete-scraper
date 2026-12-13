@@ -224,3 +224,55 @@ class TituloCortoMismaFuncionTests(unittest.TestCase):
         evs = [evento("Play", "2026-10-29 21:00:00", "Teatro Metro"),
                evento("Playlist en vivo", "2026-10-29 21:00:00", "Teatro Metro")]
         self.assertEqual(len(deduplicar(evs)), 2)
+
+
+class HorasCercanasTests(unittest.TestCase):
+    """Dos fuentes con unos minutos de diferencia: misma función (19/12/2026)."""
+
+    def test_cuatro_minutos_es_la_misma_funcion(self):
+        evs = [ev('Miss Bolivia + Sindicato Argentino de Boleros', hora='23:55',
+                  lugar='Ciudad de Gatos', fuente='genda'),
+               ev('Gateo: Sindicato Argentino de Boleros, Miss Bolivia y Denis y las Perlas',
+                  hora='23:59', lugar='Ciudad de Gatos', fuente='planilla')]
+        self.assertEqual(len(deduplicar(evs)), 1)
+
+    def test_una_hora_de_diferencia_no_se_junta_aca(self):
+        evs = [ev('Taller de teatro para adultos', hora='18:00'),
+               ev('Taller de teatro para niños', hora='18:30')]
+        self.assertEqual(len(deduplicar(evs)), 2)
+
+
+class HorariosEnConflictoTests(unittest.TestCase):
+    def test_dos_fuentes_dos_horas_queda_una_con_la_duda(self):
+        from core.normalizar import horarios_en_conflicto
+        evs = [ev('300 Milímetros: Una Ciudad Bajo el Agua', hora='21:00',
+                  lugar='Dynamo Teatro', fuente='genda'),
+               ev('300 milímetros', hora='20:00', lugar='Dynamo Teatro', fuente='planilla')]
+        r, casos = horarios_en_conflicto(deduplicar(evs))
+        self.assertEqual(len(r), 1)
+        self.assertEqual(r[0]['fecha'][11:16], '21:00')
+        self.assertEqual(r[0]['horario_en_duda'], [{'hora': '20:00', 'fuente': 'planilla'}])
+        self.assertEqual(len(casos), 1)
+
+    def test_misma_fuente_dos_horas_son_dos_funciones(self):
+        from core.normalizar import horarios_en_conflicto
+        evs = [ev('Hamlet en la sala', hora='20:00', fuente='alternativa'),
+               ev('Hamlet en la sala', hora='22:30', fecha='2026-10-10', fuente='alternativa',
+                  lugar='Teatro Metro La Plata')]
+        r, casos = horarios_en_conflicto(evs)
+        self.assertEqual((len(r), casos), (2, []))
+
+    def test_si_una_fuente_trae_dos_funciones_no_se_toca(self):
+        from core.normalizar import horarios_en_conflicto
+        evs = [ev('Hamlet en la sala', hora='20:00', fuente='genda'),
+               ev('Hamlet en la sala', hora='22:30', fuente='genda', lugar='Metro'),
+               ev('Hamlet en la sala', hora='21:00', fuente='planilla', lugar='Teatro Metro La Plata')]
+        r, casos = horarios_en_conflicto(evs)
+        self.assertEqual((len(r), casos), (3, []))
+
+    def test_otra_sala_no_es_conflicto(self):
+        from core.normalizar import horarios_en_conflicto
+        evs = [ev('Hamlet en la sala', hora='20:00', fuente='genda'),
+               ev('Hamlet en la sala', hora='22:00', fuente='planilla', lugar='Dynamo Teatro')]
+        r, _ = horarios_en_conflicto(evs)
+        self.assertEqual(len(r), 2)

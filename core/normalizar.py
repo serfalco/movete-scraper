@@ -195,6 +195,11 @@ MIN_LARGO_PREFIJO_MISMA_FUNCION = 8
 MIN_LARGO_PALABRAS_MISMA_FUNCION = 4
 MIN_PARECIDO_MISMA_FUNCION = 0.72
 MIN_PARECIDO_SUELTO = 0.90
+# Dos fuentes que anotan la misma función con unos minutos de diferencia
+# ("Miss Bolivia + Sindicato..." 23:55 en Genda y 23:59 en la planilla, el
+# 19/12/2026) siguen siendo la misma función. Una sala no programa dos cosas
+# con 15 minutos de diferencia.
+TOLERANCIA_MISMA_HORA_MIN = 15
 
 ROMANOS = {'i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii', 'ix', 'x'}
 
@@ -288,6 +293,20 @@ def _empieza_con_palabras(t1: str, t2: str) -> bool:
     return grande[:len(chico)] == chico
 
 
+def _minutos(fecha: str) -> int | None:
+    try:
+        return int(fecha[11:13]) * 60 + int(fecha[14:16])
+    except (ValueError, IndexError):
+        return None
+
+
+def _misma_hora(uno: dict, otro: dict) -> bool:
+    a, b = _minutos(uno['fecha']), _minutos(otro['fecha'])
+    if a is None or b is None:
+        return uno['fecha'][11:16] == otro['fecha'][11:16]
+    return abs(a - b) <= TOLERANCIA_MISMA_HORA_MIN
+
+
 def _mismo_evento(uno: dict, otro: dict) -> bool:
     """Decide si dos eventos del mismo día son en realidad el mismo show.
 
@@ -304,7 +323,7 @@ def _mismo_evento(uno: dict, otro: dict) -> bool:
     a = _clave_titulo(uno['titulo'])
     b = _clave_titulo(otro['titulo'])
     corto, largo = sorted((a, b), key=len)
-    misma_hora = uno['fecha'][11:16] == otro['fecha'][11:16]
+    misma_hora = _misma_hora(uno, otro)
     secuela = largo.startswith(corto) and _es_secuela(largo[len(corto):])
     if misma_hora and not secuela and _palabras_contenidas(uno['titulo'], otro['titulo']):
         return _misma_sala(uno['lugar'], otro['lugar'])
@@ -398,6 +417,71 @@ def deduplicar(eventos: list) -> list:
                 absorbidos.add(id(ev))
 
     return [ev for ev in resultado if id(ev) not in absorbidos]
+
+
+def _mismo_show(uno: dict, otro: dict) -> bool:
+    """Mismo show en la misma sala, sin mirar la hora: un título es el
+    comienzo del otro, o todas las palabras de uno están en el otro, o se
+    parecen como para juntarlos si la hora coincidiera."""
+    if not _misma_sala(uno['lugar'], otro['lugar']):
+        return False
+    a, b = _clave_titulo(uno['titulo']), _clave_titulo(otro['titulo'])
+    corto, largo = sorted((a, b), key=len)
+    if len(corto) < MIN_LARGO_PARECIDO:
+        return False
+    if largo.startswith(corto):
+        return not _es_secuela(largo[len(corto):])
+    if _palabras_contenidas(uno['titulo'], otro['titulo']):
+        return True
+    return difflib.SequenceMatcher(None, a, b).ratio() >= MIN_PARECIDO_MISMA_FUNCION
+
+
+def horarios_en_conflicto(eventos: list) -> tuple[list, list]:
+    """Mismo show, misma sala, mismo día, distinta hora según la fuente.
+
+    Pasó el 20/12/2026: "300 milímetros" en Dynamo a las 20 (planilla) y a
+    las 21 (Genda). Publicar las dos es mostrar una función que no existe.
+    Se queda la de la fuente que entró primero (main.py ordena las fuentes
+    de mejor a peor), con la otra hora anotada en 'horario_en_duda' para que
+    la tarjeta diga que hay que confirmarla.
+
+    Solo entre fuentes distintas: si una misma fuente trae dos horas, son
+    dos funciones. Y solo si cada fuente trae una sola función de ese show
+    ese día; si no, no hay forma de saber cuál se corresponde con cuál.
+
+    Devuelve (eventos, casos) con un caso por conflicto, para revisar.
+    """
+    por_dia: dict = {}
+    for ev in eventos:
+        por_dia.setdefault(ev['fecha'][:10], []).append(ev)
+
+    absorbidos = set()
+    casos = []
+    for dia, del_dia in por_dia.items():
+        for i, uno in enumerate(del_dia):
+            if id(uno) in absorbidos:
+                continue
+            for otro in del_dia[i + 1:]:
+                if id(otro) in absorbidos or uno.get('fuente') == otro.get('fuente'):
+                    continue
+                if _misma_hora(uno, otro) or not _mismo_show(uno, otro):
+                    continue
+                # ¿Alguna de las dos fuentes trae otra función del show ese día?
+                hermanos = [e for e in del_dia if e is not uno and e is not otro
+                            and e.get('fuente') in (uno.get('fuente'), otro.get('fuente'))
+                            and _mismo_show(e, uno)]
+                if hermanos:
+                    continue
+                _completar(uno, otro)
+                uno.setdefault('horario_en_duda', []).append(
+                    {'hora': otro['fecha'][11:16], 'fuente': otro.get('fuente', '')})
+                absorbidos.add(id(otro))
+                casos.append({
+                    'dia': dia, 'titulo': uno['titulo'], 'lugar': uno['lugar'],
+                    'se_publica': f"{uno['fecha'][11:16]} ({uno.get('fuente', '')})",
+                    'otra_fuente': f"{otro['fecha'][11:16]} ({otro.get('fuente', '')})",
+                })
+    return [ev for ev in eventos if id(ev) not in absorbidos], casos
 
 
 def evento(titulo: str, fecha: str, lugar: str, categoria: str = '',
