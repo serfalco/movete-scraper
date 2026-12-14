@@ -29,6 +29,15 @@ class TestPlanilla(unittest.TestCase):
         )
         self.assertEqual(_parsear(csv_txt, fuente="planilla"), [])
 
+    def test_columna_de_precio_pasa_como_texto(self):
+        csv_txt = CABECERA.replace("Enlace", "Enlace,Precio") + (
+            f"Impro,Teatro,{_f(5)},21:00,Casa Suiza,Calle 2 Nº 621,La Plata,x,https://a.com,A la gorra\n"
+            f"Otro,Teatro,{_f(5)},21:00,Casa Suiza,Calle 2 Nº 621,La Plata,x,https://a.com,\n"
+        )
+        ev = _parsear(csv_txt, fuente="planilla")
+        self.assertEqual(ev[0]["precio_texto"], "A la gorra")
+        self.assertNotIn("precio_texto", ev[1])
+
 
 if __name__ == "__main__":
     unittest.main()

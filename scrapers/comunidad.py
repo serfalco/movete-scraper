@@ -71,6 +71,9 @@ COLUMNAS = {
     "categoria": ("categoria", "rubro", "tipo", "disciplina"),
     "url": ("url", "link", "enlace", "entradas", "mas info", "web", "instagram"),
     "imagen": ("imagen", "foto", "afiche", "flyer", "imagen del evento"),
+    # Texto libre: "Gratis", "A la gorra", "$5000". La edición solo marca
+    # gratis o a la gorra cuando lo dice con todas las letras.
+    "precio": ("precio", "valor", "costo", "bono"),
     # Campo trampa para bots: si viene con algo, se descarta la fila.
     "honeypot": ("no_completar", "nocompletar", "website", "sitio web"),
 }
@@ -239,6 +242,7 @@ def _parsear(texto_csv: str, fuente: str = "comunidad", tope: int = MAX_EVENTOS)
             url=url,
             fuente=fuente,
             imagen=imagen,
+            extra={"precio_texto": val(fila, "precio")[:80]} if val(fila, "precio") else None,
         ))
         if len(eventos) >= tope:
             break
