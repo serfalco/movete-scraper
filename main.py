@@ -17,6 +17,7 @@ import sys
 from collections import Counter
 from datetime import date, datetime
 
+from core.correcciones import aplicar_correcciones, categorias_dudosas
 from core.normalizar import (agrupar_recorridos, deduplicar, es_futuro, en_sala_cerrada,
                              horarios_en_conflicto)
 
@@ -173,21 +174,32 @@ def _guardar_salud(total: int, por_fuente: dict[str, int],
 REVISAR_PATH = "_revisar.json"
 
 
-def _guardar_revisar(conflictos: list[dict]) -> None:
-    """Casos para que una persona mire: hoy, horarios que no coinciden entre
-    fuentes. Se publica uno y la tarjeta dice "confirmá el horario"; acá
-    queda el detalle. Lo lee el chequeo de los martes."""
+def _guardar_revisar(conflictos: list[dict], correcciones: list[dict] = (),
+                     dudosas: list[dict] = ()) -> None:
+    """Casos para que una persona mire: horarios que no coinciden entre
+    fuentes (se publica uno y la tarjeta dice "confirmá el horario"), las
+    correcciones manuales de rubro que se aplicaron y los rubros dudosos.
+    Lo lee el chequeo de los martes."""
     print(f"\n--- Horarios que no coinciden entre fuentes: {len(conflictos)} ---")
     for c in conflictos:
         print(f" {c['dia']} {c['titulo']} ({c['lugar']}): se publica {c['se_publica']}, "
               f"otra fuente dice {c['otra_fuente']}")
+    print(f"--- Correcciones manuales de rubro aplicadas: {len(correcciones)} ---")
+    for c in correcciones:
+        print(f" {c['titulo']} ({c['lugar']}): {c['antes']} -> {c['ahora']}")
+    print(f"--- Rubros dudosos para revisar: {len(dudosas)} ---")
+    for c in dudosas:
+        sug = f", el título sugiere {c['el_titulo_sugiere']}" if c['el_titulo_sugiere'] else ""
+        print(f" {c['titulo']} ({c['lugar']}): {c['rubro']}{sug}")
     if not CACHE_DIR:
         return
     try:
         os.makedirs(CACHE_DIR, exist_ok=True)
         with open(os.path.join(CACHE_DIR, REVISAR_PATH), "w", encoding="utf-8") as f:
             json.dump({"generado": datetime.now().isoformat(timespec="seconds"),
-                       "horarios_en_conflicto": conflictos}, f, ensure_ascii=False, indent=2)
+                       "horarios_en_conflicto": conflictos,
+                       "correcciones_de_rubro": list(correcciones),
+                       "rubros_dudosos": list(dudosas)}, f, ensure_ascii=False, indent=2)
     except OSError as e:
         print(f" [AVISO] no se pudo guardar {REVISAR_PATH}: {e}")
 
@@ -296,7 +308,8 @@ def main() -> int:
 
     eventos = deduplicar(eventos)
     eventos, conflictos = horarios_en_conflicto(eventos)
-    _guardar_revisar(conflictos)
+    eventos, correcciones = aplicar_correcciones(eventos)
+    _guardar_revisar(conflictos, correcciones, categorias_dudosas(eventos))
 
     def _nombrar_recorrido(grupo):
         if grupo[0].get("fuente") == "genda":
