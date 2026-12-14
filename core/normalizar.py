@@ -33,7 +33,7 @@ MESES = {
 # "Muestra" es artes plásticas salvo que sea la muestra de fin de año de un
 # taller, academia o compañía: esa es una función y va como show.
 _MUESTRA_ARTE = (r'\bmuestra\b(?!.*\b(?:anual|taller|talleres|compania|montaje|'
-                 r'alumn\w*|academia|estudio|escuela|fin de ano|ballet|danza|dance|'
+                 r'alumn\w*|academia|estudio|escuela|fin de ano|ballet|danzas?|dance|canto|coro|'
                  r'pole|teatro|musical)\b)')
 
 REGLAS_CATEGORIA = [
@@ -44,12 +44,12 @@ REGLAS_CATEGORIA = [
                 r'\bseminario\b', r'\bclinica\b', r'\bcapacitacion\b')),
     ('infantil', (r'\binfantil(?:es)?\b', r'\binfancias?\b', r'\bninos?\b',
                   r'\bbajitos\b', r'\btiteres\b')),
-    ('danza', (r'\bdanza\b', r'\bballet\b', r'\bcoreograf')),
+    ('danza', (r'\bdanzas?\b', r'\bballet\b', r'\bcoreograf')),
     ('a-plasticas', (r'\bexposicion\b', r'\bexpo\b', _MUESTRA_ARTE,
                      r'\bpintura\b', r'\bfotografia\b', r'\bescultura\b',
                      r'\bdibujo\b', r'\bmosaiquismo\b', r'\bartes? visual')),
     ('cine', (r'\bcine\b', r'\bfilm\b', r'\bpelicula\b', r'\bpantalla grande\b')),
-    ('musica', (r'\bmusica\b', r'\brecital\b', r'\bconcierto\b', r'\bjazz\b',
+    ('musica', (r'\bmusica\b', r'\brecital\b', r'\bde canto\b', r'\bcoros?\b', r'\bcoral\b', r'\bconcierto\b', r'\bjazz\b',
                 r'\btango\b', r'\brock\b', r'\bcumbia\b', r'\borquesta\b',
                 r'\bbanda\b', r'\bacustic', r'\bpena\b',
                 # Fiestas que son bailes con música (Livepass/Passline): sin
@@ -99,8 +99,14 @@ def es_la_plata(texto: str) -> bool:
 SOLO_DESDE_OTROS = {'charlas', 'ferias'}
 
 
+# "Cine Teatro" es un tipo de sala (Brandsen Cine Teatro Municipal, Cine
+# Teatro Ensenada...): no dice nada del rubro del evento. Sin esto, una
+# "Muestra anual de canto" en esa sala terminaba en cine.
+_CINE_TEATRO = re.compile(r'\bcine[ -]?teatro\b')
+
+
 def detectar_categoria(texto: str, default: str = 'otros') -> str:
-    t = _sin_acentos(texto.lower())
+    t = _CINE_TEATRO.sub(' ', _sin_acentos(texto.lower()))
     for slug, patrones in REGLAS_CATEGORIA:
         if slug in SOLO_DESDE_OTROS and default != 'otros':
             continue

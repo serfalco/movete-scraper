@@ -1,0 +1,15 @@
+# Correcciones manuales de rubro, para todas las fuentes.
+# Se aplican en cada corrida, así que sobreviven a cada importación.
+#
+# Formato: un término, una barra vertical y el rubro.
+#   muestra anual de canto | musica
+#   bar cortez | ferias
+# El término se busca en el título (sin distinguir mayúsculas ni acentos).
+# Para buscarlo en título + sala, empezá la línea con "@":
+#   @cine select | cine
+# Rubro "excluir" saca el evento de la agenda:
+#   clase abierta de yoga | excluir
+#
+# Rubros: stand-up, impro, taller, infantil, danza, a-plasticas, cine, musica,
+# humor, teatro, charlas, ferias, otros, excluir.
+# Las líneas que empiezan con # son comentarios.
