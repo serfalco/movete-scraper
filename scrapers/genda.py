@@ -1,6 +1,6 @@
 """GENDA (agendalaplata.ar) — agenda cultural completa de La Plata.
 
-Se recorre día por día (?fecha=YYYY-MM-DD) los próximos 30 días. Si ese
+Se recorre día por día (?fecha=YYYY-MM-DD) los próximos 90 días. Si ese
 camino no devuelve nada, se entra por la puerta de atrás: el sitemap.xml
 lista todas las páginas de evento y cada una trae lugar, fecha y hora en sus
 meta tags. Ver _scrape_sitemap().
@@ -26,7 +26,11 @@ BASE = 'https://agendalaplata.ar/'
 # 30 y no 14: la caché de respaldo guarda exactamente lo que se scrapea, así
 # que con 14 días, dos semanas de caída la vaciaban del todo. Fue lo que pasó
 # en agosto de 2026. Con 30 días una caída de dos semanas pasa sin que se note.
-DIAS_A_SCRAPEAR = 30
+# 90 desde dic/2026: los recitales grandes se anuncian con meses de
+# anticipación y la gente busca al artista apenas sale la fecha. Con 30 días
+# su página en MoVeTe aparecía recién un mes antes, cuando Google ya había
+# elegido otros resultados. Son ~60 pedidos más por pasada (~1 minuto).
+DIAS_A_SCRAPEAR = 90
 
 PATRON_EVENTO = re.compile(r'(\d{1,2}):(\d{2})\s*hs\s*\|[ \t]*([^\n]{0,100})')
 PATRON_HORA = re.compile(r'^\d{1,2}:\d{2}\s*hs')
