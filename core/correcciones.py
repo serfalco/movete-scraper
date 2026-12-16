@@ -79,3 +79,45 @@ def categorias_dudosas(eventos: list[dict]) -> list[dict]:
             casos.append({'titulo': clave[0], 'lugar': clave[1], 'fuente': ev.get('fuente', ''),
                           'rubro': actual, 'el_titulo_sugiere': por_titulo or ''})
     return casos
+
+
+RUTA_LUGARES = RUTA.parent / "correcciones_lugares.txt"
+LUGARES_GENERICOS = {'', 'la plata'}
+
+
+def leer_lugares(ruta: Path = RUTA_LUGARES) -> list[tuple[str, str]]:
+    """[(termino, lugar)] de data/correcciones_lugares.txt."""
+    reglas = []
+    try:
+        lineas = ruta.read_text(encoding='utf-8').splitlines()
+    except OSError:
+        return reglas
+    for n, linea in enumerate(lineas, 1):
+        linea = linea.strip()
+        if not linea or linea.startswith('#'):
+            continue
+        termino, sep, lugar = linea.rpartition('|')
+        termino, lugar = _norm(termino), lugar.strip()
+        if not sep or not termino or not lugar:
+            print(f" [AVISO] {ruta.name}:{n} no se entiende: {linea!r}")
+            continue
+        reglas.append((termino, lugar))
+    return reglas
+
+
+def aplicar_lugares(eventos: list[dict], reglas=None) -> list[dict]:
+    """Pone la sala a los eventos que llegan sin sala ("La Plata") si su
+    título coincide con una regla. Los que ya traen sala no se tocan."""
+    if reglas is None:
+        reglas = leer_lugares()
+    if not reglas:
+        return eventos
+    salida = []
+    for ev in eventos:
+        if _norm(ev.get('lugar', '')) in LUGARES_GENERICOS:
+            titulo = _norm(ev.get('titulo', ''))
+            lugar = next((l for t, l in reglas if t in titulo), None)
+            if lugar:
+                ev = {**ev, 'lugar': lugar}
+        salida.append(ev)
+    return salida
