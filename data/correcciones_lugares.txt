@@ -1,0 +1,11 @@
+# Lugar para eventos que la fuente publica sin sala (llegan como "La Plata").
+# Se aplica en cada corrida y solo si la fuente no trae sala.
+#
+# Formato: un término del título, una barra vertical y el nombre de la sala
+# (el que usa el catálogo de venues.py en movete-espectaculos).
+#   club de lectura silenciosa | Cuarto Propio Libros
+# El término se busca en el título (sin distinguir mayúsculas ni acentos).
+# Las líneas que empiezan con # son comentarios.
+
+# 16/12/2026: Genda no trae la sala; su página dice "Cuarto Propio Libros, calle 42 entre 8 y 9".
+club de lectura silenciosa | Cuarto Propio Libros

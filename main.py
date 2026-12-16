@@ -17,7 +17,7 @@ import sys
 from collections import Counter
 from datetime import date, datetime
 
-from core.correcciones import aplicar_correcciones, categorias_dudosas
+from core.correcciones import aplicar_correcciones, aplicar_lugares, categorias_dudosas
 from core.normalizar import (agrupar_recorridos, deduplicar, es_futuro, en_sala_cerrada,
                              horarios_en_conflicto)
 
@@ -310,6 +310,7 @@ def main() -> int:
             continue
         eventos.append(evento)
 
+    eventos = aplicar_lugares(eventos)  # data/correcciones_lugares.txt
     eventos = deduplicar(eventos)
     eventos, conflictos = horarios_en_conflicto(eventos)
     eventos, correcciones = aplicar_correcciones(eventos)
