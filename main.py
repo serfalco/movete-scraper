@@ -34,6 +34,7 @@ from scrapers import (
     planilla,
     plateauno,
     passline,
+    quehay,
     teatrocerca,
 )
 
@@ -235,6 +236,9 @@ def main() -> int:
         # los servidores (403) y daba 0 desde octubre; Teatro Bar entra igual
         # por alternativa (sala 1140). El scraper queda en scrapers/teatrobar.py.
         teatrocerca,
+        # Qué Hay (quehaylp.com): fiestas, bares y ferias que no estaban en
+        # ninguna otra fuente. Sumada el 16/12/2026.
+        quehay,
     ]
 
     # Eventos cargados por la comunidad desde movete.info/sumar/.
