@@ -156,8 +156,46 @@ def fuentes_que_se_cayeron(salud_previa: dict, estado_fuente: dict[str, str]) ->
     return caidas
 
 
+def contar_por_dia(eventos: list[dict]) -> dict[str, int]:
+    """Eventos por fecha (YYYY-MM-DD), para comparar corridas sobre los mismos días."""
+    return dict(sorted(Counter(str(e.get("fecha", ""))[:10] for e in eventos
+                               if e.get("fecha")).items()))
+
+
+# Debajo de este piso (eventos de la corrida anterior en los días que se
+# comparan) la caída del total no avisa: con pocos eventos el porcentaje es ruido.
+MIN_EVENTOS_COMPARABLES = 40
+
+
+def caida_del_total(salud_previa: dict, por_dia_hoy: dict[str, int],
+                    hoy: str) -> tuple[int, int, int] | None:
+    """(caída %, eventos antes, eventos hoy) si la cartelera cayó, o None.
+
+    Se comparan solo los días que cubren las dos corridas: desde hoy hasta el
+    último día que tenía la anterior. Comparar el total a secas mezclaba
+    ventanas distintas: el martes 22/12/2026 dio "cayó 60%" (425 -> 170)
+    porque el jueves contaba su finde largo del 17 al 20/12, que el martes ya
+    no tiene. Para los días que compartían, el martes traía más que el jueves.
+    Si la salud anterior es de antes de guardar por_dia, se usa el total.
+    """
+    por_dia_previo = salud_previa.get("por_dia") or {}
+    if por_dia_previo:
+        hasta = max(por_dia_previo)
+        previo = sum(n for d, n in por_dia_previo.items() if d >= hoy)
+        actual = sum(n for d, n in por_dia_hoy.items() if hoy <= d <= hasta)
+        if previo < MIN_EVENTOS_COMPARABLES:
+            return None
+    else:
+        previo = int(salud_previa.get("total") or 0)
+        actual = sum(por_dia_hoy.values())
+    if previo and actual < previo * UMBRAL_CAIDA:
+        return 100 - round(actual / previo * 100), previo, actual
+    return None
+
+
 def _guardar_salud(total: int, por_fuente: dict[str, int],
-                   estado: dict[str, str] | None = None) -> None:
+                   estado: dict[str, str] | None = None,
+                   por_dia: dict[str, int] | None = None) -> None:
     if not CACHE_DIR or SALUD_SOLO_LECTURA:
         return
     try:
@@ -165,7 +203,8 @@ def _guardar_salud(total: int, por_fuente: dict[str, int],
         with open(os.path.join(CACHE_DIR, SALUD_PATH), "w", encoding="utf-8") as f:
             json.dump(
                 {"fecha": date.today().isoformat(), "total": total,
-                 "por_fuente": por_fuente, "estado": estado or {}},
+                 "por_fuente": por_fuente, "estado": estado or {},
+                 "por_dia": por_dia or {}},
                 f, ensure_ascii=False, indent=2,
             )
     except OSError as e:
@@ -378,11 +417,13 @@ def main() -> int:
         alertas.append(f"Fuente troncal sin scrapear en vivo: {detalle}")
 
     salud_previa = _leer_salud()
-    total_previo = int(salud_previa.get("total") or 0)
-    if total_previo and len(eventos) < total_previo * UMBRAL_CAIDA:
-        caida = 100 - round(len(eventos) / total_previo * 100)
+    por_dia = contar_por_dia(eventos)
+    caida_total = caida_del_total(salud_previa, por_dia, date.today().isoformat())
+    if caida_total:
+        caida, previo, actual = caida_total
         msg = (f"La cartelera cayó {caida}% respecto de la corrida del "
-               f"{salud_previa.get('fecha', '?')} ({total_previo} → {len(eventos)} eventos)")
+               f"{salud_previa.get('fecha', '?')} en los mismos días "
+               f"({previo} → {actual} eventos)")
         print(f"::warning::{msg}")
         alertas.append(msg)
 
@@ -403,7 +444,7 @@ def main() -> int:
     _guardar_salud(len(eventos), conteo_fuente, {
         n: (estado_previo.get(n, "ok") if estado_fuente.get(n) == "pausa"
             else estado_fuente.get(n, "vencida"))
-        for n in conteo_fuente})
+        for n in conteo_fuente}, por_dia)
 
     if alertas:
         texto = ("La cartelera de MoVeTe salió incompleta:\n\n"
