@@ -56,3 +56,30 @@ class FuentesQueSeCayeronTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CaidaDelTotalTests(unittest.TestCase):
+    def test_martes_22_12_no_es_caida(self):
+        # Caso real: el jueves 17/12 contaba su finde largo; el martes no.
+        from main import caida_del_total
+        previa = {"total": 425, "por_dia": {"2026-12-19": 330, "2026-12-22": 40,
+                                            "2026-12-23": 30, "2026-12-24": 25}}
+        hoy = {"2026-12-22": 60, "2026-12-23": 50, "2026-12-24": 40, "2026-12-27": 20}
+        self.assertIsNone(caida_del_total(previa, hoy, "2026-12-22"))
+
+    def test_caida_real_en_los_mismos_dias_avisa(self):
+        from main import caida_del_total
+        previa = {"por_dia": {"2026-12-22": 60, "2026-12-23": 60}}
+        hoy = {"2026-12-22": 20, "2026-12-23": 10, "2027-01-10": 200}
+        self.assertEqual(caida_del_total(previa, hoy, "2026-12-22"), (75, 120, 30))
+
+    def test_pocos_eventos_comparables_no_avisa(self):
+        from main import caida_del_total
+        previa = {"por_dia": {"2026-12-20": 400, "2026-12-22": 10}}
+        self.assertIsNone(caida_del_total(previa, {"2026-12-22": 2}, "2026-12-22"))
+
+    def test_salud_vieja_sin_por_dia_usa_el_total(self):
+        from main import caida_del_total
+        previa = {"total": 425}
+        self.assertEqual(caida_del_total(previa, {"2026-12-22": 170}, "2026-12-22"),
+                         (60, 425, 170))
