@@ -1,0 +1,12 @@
+# Funciones que la fuente publica con el día o la hora equivocados.
+# Se aplica en cada corrida, a todas las fuentes.
+#
+# Formato: término del título | fecha que publica la fuente | fecha correcta
+#   nombre de la fiesta | 2026-12-24 02:00 | 2026-12-25 02:00
+# Solo se corrige si coinciden el título y la fecha publicada: si la fuente lo
+# arregla, la línea deja de actuar.
+# Las fiestas que dicen Navidad o Año Nuevo y figuran de madrugada el 24/12 o
+# el 31/12 se corrigen solas (core/correcciones.py): no hace falta anotarlas.
+
+# 22/12/2026: es la fiesta Navigatos; su afiche dice "24.12, post brindis" con los mismos DJs.
+jesica falaschi b2b hers | 2026-12-24 02:00 | 2026-12-25 02:00

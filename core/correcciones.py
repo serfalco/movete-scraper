@@ -6,6 +6,8 @@ aparecer mal en la importación siguiente.
 """
 from __future__ import annotations
 
+import re
+from datetime import datetime, timedelta
 from pathlib import Path
 
 from core.normalizar import _sin_acentos, detectar_categoria
@@ -119,5 +121,72 @@ def aplicar_lugares(eventos: list[dict], reglas=None) -> list[dict]:
             lugar = next((l for t, l in reglas if t in titulo), None)
             if lugar:
                 ev = {**ev, 'lugar': lugar}
+        salida.append(ev)
+    return salida
+
+
+RUTA_FECHAS = RUTA.parent / "correcciones_fechas.txt"
+# Fiestas de Nochebuena y Fin de Año que la fuente carga con el día del afiche
+# ("jueves 24/12, desde la 1 AM") pero que son después del brindis: en el
+# calendario ya es 25/12 o 1/1.
+_RE_NAVIDAD = re.compile(r'navid|crismas|christmas|xmas|nochebuena|post ?brindis|despues del brindis')
+_RE_ANIO_NUEVO = re.compile(r'ano nuevo|new year|fin de ano|post ?brindis|despues del brindis')
+
+
+def leer_fechas(ruta: Path = RUTA_FECHAS) -> list[tuple[str, str, str]]:
+    """[(termino, fecha_publicada, fecha_correcta)] de data/correcciones_fechas.txt."""
+    reglas = []
+    try:
+        lineas = ruta.read_text(encoding='utf-8').splitlines()
+    except OSError:
+        return reglas
+    for n, linea in enumerate(lineas, 1):
+        linea = linea.strip()
+        if not linea or linea.startswith('#'):
+            continue
+        partes = [p.strip() for p in linea.split('|')]
+        try:
+            termino, antes, ahora = partes
+            for f in (antes, ahora):
+                datetime.strptime(f, '%Y-%m-%d %H:%M')
+            if not _norm(termino):
+                raise ValueError
+        except ValueError:
+            print(f" [AVISO] {ruta.name}:{n} no se entiende: {linea!r}")
+            continue
+        reglas.append((_norm(termino), antes, ahora))
+    return reglas
+
+
+def _es_post_brindis(ev: dict, f: datetime) -> bool:
+    if f.hour >= 6 or (f.month, f.day) not in {(12, 24), (12, 31)}:
+        return False
+    texto = _norm(f"{ev.get('titulo', '')} {ev.get('sinopsis') or ''}")
+    patron = _RE_NAVIDAD if f.day == 24 else _RE_ANIO_NUEVO
+    return bool(patron.search(texto))
+
+
+def aplicar_fechas(eventos: list[dict], reglas=None) -> list[dict]:
+    """Corrige el día de las funciones que la fuente publica corridas: las de
+    data/correcciones_fechas.txt y las fiestas de después del brindis. Va
+    antes de descartar lo pasado y de juntar repetidos."""
+    if reglas is None:
+        reglas = leer_fechas()
+    salida = []
+    for ev in eventos:
+        crudo = str(ev.get('fecha') or '') if isinstance(ev, dict) else ''
+        try:
+            f = datetime.strptime(crudo[:19], '%Y-%m-%d %H:%M:%S')
+        except ValueError:
+            salida.append(ev)
+            continue
+        titulo = _norm(ev.get('titulo', ''))
+        nueva = next((datetime.strptime(ahora, '%Y-%m-%d %H:%M') for t, antes, ahora in reglas
+                      if t in titulo and crudo[:16] == antes), None)
+        if nueva is None and _es_post_brindis(ev, f):
+            nueva = f + timedelta(days=1)
+        if nueva:
+            print(f" [FECHA] {ev.get('titulo')}: {crudo[:16]} -> {nueva:%Y-%m-%d %H:%M}")
+            ev = {**ev, 'fecha': nueva.strftime('%Y-%m-%d %H:%M:%S')}
         salida.append(ev)
     return salida
