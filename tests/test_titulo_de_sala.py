@@ -36,6 +36,16 @@ class TituloDeSalaTests(unittest.TestCase):
                         ev('Lúmina en vivo', '2026-12-23 20:00:00', 'Entre Pueblos City Bell', 'genda')])
         self.assertEqual(len(r), 2)
 
+    def test_junta_si_comparten_el_nombre_de_la_obra(self):
+        r = deduplicar([ev('Poesía - Cuentagotas de amor', '2026-12-23 16:30:00', 'Morso cafecito', 'genda'),
+                        ev('Presentación de poemario "Cuentagotas de amor"', '2026-12-23 16:30:00', 'Morso Cafecito', 'quehay')])
+        self.assertEqual(len(r), 1)
+
+    def test_no_junta_por_una_frase_comun_corta(self):
+        r = deduplicar([ev('Noche de jazz', '2026-12-23 21:00:00', 'Morso cafecito', 'genda'),
+                        ev('Noche de tango', '2026-12-23 21:00:00', 'Morso cafecito', 'quehay')])
+        self.assertEqual(len(r), 2)
+
 
 if __name__ == '__main__':
     unittest.main()

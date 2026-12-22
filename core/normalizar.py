@@ -334,6 +334,23 @@ def _titulo_de_sala(titulo: str, lugar: str) -> str | None:
     return resto[0] if resto else ''
 
 
+MIN_LETRAS_FRASE_COMUN = 10
+
+
+def _comparten_frase(t1: str, t2: str) -> bool:
+    """True si los dos títulos comparten dos palabras seguidas con sustancia
+    (sin contar artículos): "Poesía - Cuentagotas de amor" (Genda) y
+    "Presentación de poemario 'Cuentagotas de amor'" (quehaylp), 23/12/2026.
+    Solo se usa con misma sala, misma hora y fuentes distintas."""
+    def palabras(t):
+        return [p for p in re.findall(r'[a-z0-9]+', _sin_acentos(t.lower()))
+                if p not in _PALABRAS_TITULO_GENERICAS]
+    pa, pb = palabras(t1), palabras(t2)
+    pares_b = set(zip(pb, pb[1:]))
+    return any(par in pares_b and len(''.join(par)) >= MIN_LETRAS_FRASE_COMUN
+               for par in zip(pa, pa[1:]))
+
+
 def _mismo_evento_titulo_de_sala(uno: dict, otro: dict) -> bool:
     """Misma sala y hora, fuentes distintas, y uno de los títulos es solo
     "<qué> en <sala>": es el mismo evento si el otro también dice ese qué
@@ -342,6 +359,8 @@ def _mismo_evento_titulo_de_sala(uno: dict, otro: dict) -> bool:
         return False
     if not _misma_hora(uno, otro) or not _misma_sala(uno['lugar'], otro['lugar']):
         return False
+    if _comparten_frase(uno['titulo'], otro['titulo']):
+        return True
     for a, b in ((uno, otro), (otro, uno)):
         que = _titulo_de_sala(a['titulo'], a['lugar'])
         if que is None:
