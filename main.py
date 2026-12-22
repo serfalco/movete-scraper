@@ -17,7 +17,7 @@ import sys
 from collections import Counter
 from datetime import date, datetime
 
-from core.correcciones import aplicar_correcciones, aplicar_lugares, categorias_dudosas
+from core.correcciones import aplicar_correcciones, aplicar_fechas, aplicar_lugares, categorias_dudosas
 from core.normalizar import (agrupar_recorridos, deduplicar, es_futuro, en_sala_cerrada,
                              horarios_en_conflicto)
 
@@ -297,6 +297,8 @@ def main() -> int:
             conteo_fuente[nombre] = len(res)
 
     print(f"\nTotal bruto: {len(todos)}")
+
+    todos = aplicar_fechas(todos)  # data/correcciones_fechas.txt y post brindis
 
     eventos = []
     for evento in todos:
