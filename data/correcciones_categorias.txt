@@ -13,3 +13,19 @@
 # Rubros: stand-up, impro, taller, infantil, danza, a-plasticas, cine, musica,
 # humor, teatro, charlas, ferias, otros, excluir.
 # Las líneas que empiezan con # son comentarios.
+
+# 22/12/2026: revisión de la semana de Navidad (títulos que no dicen el rubro).
+humorisimas | humor
+show de alumnos - sing estudio | musica
+la forrozeria | danza
+mario luis en vivo | musica
+la nueva luna | musica
+martin catoira | musica
+daniel agostini | musica
+alika | musica
+aalikaa | musica
+el polaco en vivo | musica
+ultimo reviente del ano | ferias
+latin club | ferias
+bellakeo fest | ferias
+bicicleteada | otros
