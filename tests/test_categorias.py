@@ -83,6 +83,21 @@ class DetectarCategoriaTests(unittest.TestCase):
         self.assertEqual(eventos[0]["url"], "https://agendalaplata.ar/evento/aladdin")
 
 
+class RubrosDeFiestasTests(unittest.TestCase):
+    def test_titulo_de_feria(self):
+        from core.normalizar import es_titulo_de_feria
+        for t in ("Feria Cruce", "Expo Feria Alas de Sueños", "Safaera: Fiesta de Navidad"):
+            self.assertTrue(es_titulo_de_feria(t), t)
+        for t in ("Feria del Libro", "Los Amados festejan Carnaval", "Pesebre Viviente"):
+            self.assertFalse(es_titulo_de_feria(t), t)
+
+    def test_navidad_y_papa_noel(self):
+        from core.normalizar import detectar_categoria
+        self.assertEqual(detectar_categoria("Zafary Navidad"), "ferias")
+        self.assertEqual(detectar_categoria("Llegada de Papá Noel en 29 y 54"), "infantil")
+        self.assertEqual(detectar_categoria("Cena de Navidad con Papá Noel"), "ferias")
+
+
 if __name__ == "__main__":
     unittest.main()
 

@@ -42,7 +42,7 @@ REGLAS_CATEGORIA = [
     # Una "muestra de taller" es una función, no un taller: se trata como show.
     ('taller', (r'^(?!.*\bmuestra\b).*\btaller(?:es)?\b', r'\bworkshop\b', r'\bcurso\b',
                 r'\bseminario\b', r'\bclinica\b', r'\bcapacitacion\b')),
-    ('infantil', (r'\binfantil(?:es)?\b', r'\binfancias?\b', r'\bninos?\b',
+    ('infantil', (r'^(?:\w+ de )?papa noel\b', r'\binfantil(?:es)?\b', r'\binfancias?\b', r'\bninos?\b',
                   r'\bbajitos\b', r'\btiteres\b')),
     ('danza', (r'\bdanzas?\b', r'\bballet\b', r'\bcoreograf')),
     ('a-plasticas', (r'\bexposicion\b', r'\bexpo\b', _MUESTRA_ARTE,
@@ -67,7 +67,8 @@ REGLAS_CATEGORIA = [
                  r'\blibros?\b', r'\blibrerias?\b', r'\bpoesia\b', r'\bpoetic',
                  r'\bpoemas?\b', r'\bliterari', r'\blectura\b', r'\brelatos?\b',
                  r'\bcafe cultura\b', r'\bdisertacion\b', r'\bconferencia\b')),
-    ('ferias', (r'\bferias?\b', r'\bretroferia\b', r'\bfiestas?\b', r'\bfestej',
+    ('ferias', (r'\bnavidad\b', r'\bnavigatos\b', r'\bnavidenas?\b', r'\bano nuevo\b', r'\bpost brindis\b',
+                r'\bferias?\b', r'\bretroferia\b', r'\bfiestas?\b', r'\bfestej',
                 r'\bcumple(?:anos|mos)?\b', r'\bcumplimos\b', r'^\d+ anos de\b', r'\baniversario\b', r'\bdegustacion\b',
                 r'\bjuntada\b', r'\bcosplay\b', r'\bgastronomic', r'\bbebidas\b',
                 r'\bcervezas?\b', r'\bvinos?\b', r'\bfierrer', r'\bmercado\b')),
@@ -103,6 +104,15 @@ SOLO_DESDE_OTROS = {'charlas', 'ferias'}
 # Teatro Ensenada...): no dice nada del rubro del evento. Sin esto, una
 # "Muestra anual de canto" en esa sala terminaba en cine.
 _CINE_TEATRO = re.compile(r'\bcine[ -]?teatro\b')
+
+
+# Lo que se llama "Feria ..." o "Fiesta ..." lo es, aunque la descripción nombre
+# talleres, música o arte. La feria del libro va con charlas y letras.
+_TITULO_FERIA = re.compile(r'^(?:[a-z-]+ ){0,2}ferias?\b(?!.*\blibros?\b)|\bfiesta de\b')
+
+
+def es_titulo_de_feria(titulo: str) -> bool:
+    return bool(_TITULO_FERIA.search(_sin_acentos(titulo.lower())))
 
 
 def detectar_categoria(texto: str, default: str = 'otros') -> str:

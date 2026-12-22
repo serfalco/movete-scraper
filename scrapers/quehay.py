@@ -20,7 +20,7 @@ cubre movete-cine.
 import re
 from datetime import date, datetime, timedelta, timezone
 
-from core.normalizar import detectar_categoria, es_futuro, es_la_plata, evento
+from core.normalizar import detectar_categoria, es_titulo_de_feria, es_futuro, es_la_plata, evento
 from core.sitemap import (_objetos_jsonld, _es_evento, datos_extra,
                           evento_jsonld, recorrer, urls_de_sitemap)
 
@@ -87,6 +87,8 @@ def parsear(html_pagina: str, url: str = "") -> list:
         return []
 
     categoria = detectar_categoria(datos["titulo"], default="")
+    if not categoria and es_titulo_de_feria(datos["titulo"]):
+        categoria = "ferias"
     if not categoria:
         categoria = detectar_categoria(
             f"{datos['titulo']} {datos['descripcion']}", default="otros")
