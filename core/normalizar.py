@@ -313,6 +313,44 @@ def _misma_hora(uno: dict, otro: dict) -> bool:
     return abs(a - b) <= TOLERANCIA_MISMA_HORA_MIN
 
 
+# Palabras que no dicen qué es el evento, solo que hay algo.
+_PALABRAS_TITULO_GENERICAS = _PALABRAS_TITULO_VACIAS | {
+    'para', 'por', 'del', 'al', 'un', 'una', 'a', 'evento', 'show'}
+
+
+def _titulo_de_sala(titulo: str, lugar: str) -> str | None:
+    """Si el título es "<algo> en <la sala>" ("Feria en Jardín Primitivo"),
+    devuelve ese algo ('feria'); si no nombra a la sala, None. Hay fuentes
+    (quehaylp) que titulan así lo que otra fuente nombra de verdad ("Feria
+    para navidad", Genda, misma sala y hora, 22/12/2026)."""
+    sala = _palabras_sala(lugar)
+    palabras = [p for p in re.findall(r'[a-z0-9]+', _sin_acentos(titulo.lower()))
+                if p not in _PALABRAS_TITULO_GENERICAS]
+    if not sala or not palabras or not (set(palabras) & sala):
+        return None
+    resto = [p for p in palabras if p not in sala and p not in _PALABRAS_SALA_COMUNES]
+    if len(resto) > 1:
+        return None
+    return resto[0] if resto else ''
+
+
+def _mismo_evento_titulo_de_sala(uno: dict, otro: dict) -> bool:
+    """Misma sala y hora, fuentes distintas, y uno de los títulos es solo
+    "<qué> en <sala>": es el mismo evento si el otro también dice ese qué
+    (o si el título genérico no dice nada más que la sala)."""
+    if not uno.get('fuente') or uno.get('fuente') == otro.get('fuente'):
+        return False
+    if not _misma_hora(uno, otro) or not _misma_sala(uno['lugar'], otro['lugar']):
+        return False
+    for a, b in ((uno, otro), (otro, uno)):
+        que = _titulo_de_sala(a['titulo'], a['lugar'])
+        if que is None:
+            continue
+        if que == '' or que in re.findall(r'[a-z0-9]+', _sin_acentos(b['titulo'].lower())):
+            return True
+    return False
+
+
 def _mismo_evento(uno: dict, otro: dict) -> bool:
     """Decide si dos eventos del mismo día son en realidad el mismo show.
 
@@ -326,6 +364,8 @@ def _mismo_evento(uno: dict, otro: dict) -> bool:
     que los títulos se parezcan. Si la hora no coincide, se exige un parecido
     muy alto.
     """
+    if _mismo_evento_titulo_de_sala(uno, otro):
+        return True
     a = _clave_titulo(uno['titulo'])
     b = _clave_titulo(otro['titulo'])
     corto, largo = sorted((a, b), key=len)
