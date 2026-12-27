@@ -115,7 +115,20 @@ def es_titulo_de_feria(titulo: str) -> bool:
     return bool(_TITULO_FERIA.search(_sin_acentos(titulo.lower())))
 
 
+# Más estricto: el título arranca con "Feria". Ahí ninguna otra palabra cambia el
+# rubro ("Feria - Club de la comedia", Genda 26/12/2026, salía como teatro).
+_EMPIEZA_CON_FERIA = re.compile(r'^(?:(?:gran|mini|mega|super|expo) )*ferias?\b(?!.*\blibros?\b)')
+
+
+def empieza_con_feria(titulo: str) -> bool:
+    return bool(_EMPIEZA_CON_FERIA.search(_sin_acentos(titulo.lower()).strip(' "\'“”‘’«»-–¡¿')))
+
+
 def detectar_categoria(texto: str, default: str = 'otros') -> str:
+    # Las fuentes de teatro o de entradas (default 'teatro'/'musica') quedan
+    # afuera: ahí "Feria ..." puede ser el nombre de una obra.
+    if default in ('', 'otros') and empieza_con_feria(texto):
+        return 'ferias'
     t = _CINE_TEATRO.sub(' ', _sin_acentos(texto.lower()))
     for slug, patrones in REGLAS_CATEGORIA:
         if slug in SOLO_DESDE_OTROS and default != 'otros':

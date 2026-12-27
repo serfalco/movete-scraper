@@ -19,7 +19,7 @@ from urllib.parse import urljoin
 import requests
 from bs4 import BeautifulSoup
 
-from core.normalizar import detectar_categoria, evento
+from core.normalizar import detectar_categoria, empieza_con_feria, evento
 
 HEADERS = {'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) Chrome/120.0'}
 BASE = 'https://agendalaplata.ar/'
@@ -43,6 +43,10 @@ PALABRAS_UI = {'cartelera', 'cómo llegar', 'como llegar', 'alerta',
 
 
 def _mapear_categoria(cat_genda: str, titulo: str, venue: str = '') -> str:
+    # Una feria es feria aunque el título nombre un lugar ("Club de la
+    # comedia"), salvo que la propia Genda la etiquete como teatro.
+    if empieza_con_feria(titulo) and detectar_categoria(cat_genda) != 'teatro':
+        return 'ferias'
     categoria = detectar_categoria(f'{cat_genda} {titulo}', default='otros')
     if categoria != 'otros':
         return categoria

@@ -91,6 +91,19 @@ class RubrosDeFiestasTests(unittest.TestCase):
         for t in ("Feria del Libro", "Los Amados festejan Carnaval", "Pesebre Viviente"):
             self.assertFalse(es_titulo_de_feria(t), t)
 
+    def test_feria_manda_sobre_el_nombre_del_lugar(self):
+        from core.normalizar import detectar_categoria
+        from scrapers.genda import _mapear_categoria
+        titulo = "Feria - Club de la comedia"
+        self.assertEqual(detectar_categoria(titulo), "ferias")
+        self.assertEqual(detectar_categoria(titulo, default=""), "ferias")
+        self.assertEqual(_mapear_categoria("Feria Gastronomía", titulo, "Meridiano V"), "ferias")
+        self.assertEqual(_mapear_categoria("", titulo, "Meridiano V"), "ferias")
+        # Las obras y la feria del libro no cambian.
+        self.assertEqual(detectar_categoria("Feria de ilusiones", default="teatro"), "teatro")
+        self.assertEqual(_mapear_categoria("Teatro", "Feria de ilusiones"), "teatro")
+        self.assertEqual(detectar_categoria("Feria del Libro"), "charlas")
+
     def test_navidad_y_papa_noel(self):
         from core.normalizar import detectar_categoria
         self.assertEqual(detectar_categoria("Zafary Navidad"), "ferias")
