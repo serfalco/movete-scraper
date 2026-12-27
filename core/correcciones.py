@@ -83,6 +83,46 @@ def categorias_dudosas(eventos: list[dict]) -> list[dict]:
     return casos
 
 
+# Ferias de puestos (emprendedores, ropa, artesanías, regalos): Tres decidió el
+# 26/12/2026 que MoVeTe no las lista más. Se quedan las que tienen algo para ir
+# a ver: shows, música en vivo, Carnaval, feria del libro. Rige desde la edición
+# del 31/12/2026, para no sacar lo que ya estaba publicado.
+FERIAS_DESDE = '2026-12-31'
+# "Navidad en Feria 71" es algo que pasa en una feria, y en "Yacu Yacta, Daro
+# Valz, feria y más" lo principal es lo que va antes: esas quedan.
+_RE_FERIA = re.compile(r'^[^,+]*(?<!\ben )(?<!\ben la )\b(?:retro)?ferias?\b(?!.*\blibros?\b)')
+# "Música" a secas no alcanza: casi todas las ferias de puestos ponen música.
+_RE_CULTURAL = re.compile(
+    r'\bshows?\b|\ben vivo\b|\brecital|\bconcierto|\bbandas?\b|\borquesta|\bcoros?\b'
+    r'|\bfol[ck]lor|\bpena\b|\bmilonga|\btocan?\b|\bdanzas?\b|\bballet\b|\bcirco\b|\btiteres\b'
+    r'|\bobras? de teatro\b|\bstand[ -]?up\b|\bartistas invitad|\bpesebre viviente\b'
+    r'|\bcarnaval|\bcorsos?\b|\bmurgas?\b|\bcomparsas?\b')
+# Lo que la fuente ya da como función no se toca (una obra puede llamarse "La
+# feria"), ni lo que se carga a mano en la planilla.
+_RUBROS_FUNCION = {'teatro', 'danza', 'stand-up', 'impro', 'humor', 'cine', 'infantil'}
+_FUENTES_AGENDA = {'genda', 'quehay', 'eventbrite', 'comunidad'}
+
+
+def es_feria_de_puestos(ev: dict) -> bool:
+    titulo = _norm(ev.get('titulo', ''))
+    if (ev.get('fuente') not in _FUENTES_AGENDA or ev.get('categoria') in _RUBROS_FUNCION
+            or not _RE_FERIA.search(titulo)):
+        return False
+    return not _RE_CULTURAL.search(f"{titulo} {_norm(ev.get('sinopsis') or '')}")
+
+
+def sacar_ferias(eventos: list[dict]) -> tuple[list[dict], list[dict]]:
+    """Devuelve (eventos, ferias descartadas). Las descartadas quedan en
+    _revisar.json: Genda no trae descripción y ahí solo se juzga el título."""
+    quedan, afuera = [], []
+    for ev in eventos:
+        if str(ev.get('fecha') or '')[:10] >= FERIAS_DESDE and es_feria_de_puestos(ev):
+            afuera.append({k: ev.get(k, '') for k in ('titulo', 'lugar', 'fecha', 'fuente', 'url')})
+        else:
+            quedan.append(ev)
+    return quedan, afuera
+
+
 RUTA_LUGARES = RUTA.parent / "correcciones_lugares.txt"
 LUGARES_GENERICOS = {'', 'la plata'}
 
