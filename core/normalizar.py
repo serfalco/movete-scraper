@@ -124,6 +124,11 @@ def empieza_con_feria(titulo: str) -> bool:
     return bool(_EMPIEZA_CON_FERIA.search(_sin_acentos(titulo.lower()).strip(' "\'“”‘’«»-–¡¿')))
 
 
+# Bandas que solo se reconocen por el estilo o por ser tributo. Último recurso:
+# en una fuente de teatro "tributo a" puede ser una obra.
+_BANDA = re.compile(r'\btributo a\b|\bblues\b|\bfunk\b|\bsoul\b|\bguitarrista\b|\bcantautora?\b')
+
+
 def detectar_categoria(texto: str, default: str = 'otros') -> str:
     # Las fuentes de teatro o de entradas (default 'teatro'/'musica') quedan
     # afuera: ahí "Feria ..." puede ser el nombre de una obra.
@@ -135,6 +140,8 @@ def detectar_categoria(texto: str, default: str = 'otros') -> str:
             continue
         if any(re.search(patron, t) for patron in patrones):
             return slug
+    if default == 'otros' and _BANDA.search(t):
+        return 'musica'
     return default
 
 

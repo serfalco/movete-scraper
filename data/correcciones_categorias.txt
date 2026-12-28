@@ -30,3 +30,18 @@ latin club | ferias
 bellakeo fest | ferias
 bicicleteada | otros
 expo feria | ferias
+
+# 27/12/2026: bandas y cantantes que caían en "otros" (ferias y otros van en
+# segundo plano: lo que quede mal cargado ahí casi no se ve).
+caracol a contramano | musica
+en bajada en la plata | musica
+ropa sucia | musica
+autenticos inoxidables | musica
+etiqueta negra - | musica
+leo garcia | musica
+jupiter en casa | musica
+matinee crucial | musica
+hernan y la champions | musica
+ultima jarana | musica
+jorge vazquez | musica
+sebastian otero | musica
