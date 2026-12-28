@@ -17,7 +17,7 @@ import sys
 from collections import Counter
 from datetime import date, datetime
 
-from core.correcciones import aplicar_correcciones, aplicar_fechas, aplicar_lugares, categorias_dudosas, sacar_ferias
+from core.correcciones import aplicar_correcciones, aplicar_fechas, aplicar_lugares, categorias_dudosas, rescatar_musica, sacar_ferias
 from core.normalizar import (agrupar_recorridos, deduplicar, es_futuro, en_sala_cerrada,
                              horarios_en_conflicto)
 
@@ -360,6 +360,7 @@ def main() -> int:
     eventos = deduplicar(eventos)
     eventos, conflictos = horarios_en_conflicto(eventos)
     eventos, correcciones = aplicar_correcciones(eventos)
+    eventos = rescatar_musica(eventos)
     eventos, ferias = sacar_ferias(eventos)
     _guardar_revisar(conflictos, correcciones, categorias_dudosas(eventos), ferias)
 

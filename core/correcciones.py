@@ -111,12 +111,101 @@ def es_feria_de_puestos(ev: dict) -> bool:
     return not _RE_CULTURAL.search(f"{titulo} {_norm(ev.get('sinopsis') or '')}")
 
 
+RUTA_FIESTAS = RUTA.parent / "fiestas_populares.txt"
+# Criterio de Tres (27/12/2026): además de las ferias de puestos, tampoco van
+# las bicicleteadas ni las fiestas, cenas y brindis que no tienen adentro algo
+# cultural (banda, show). Rige después de la ventana que ya estaba publicada:
+# lo cargado vence solo.
+SIN_SHOW_DESDE = '2027-01-03'
+_RE_SALIDA_SIN_SHOW = re.compile(
+    r'\bferias?\b|\bfiestas?\b|\bparty\b|\bcenas?\b|\bcatas?\b|\bdegustacion|\bpaseo de emprendedores\b')
+# Palabras que solo cuentan si ya es rubro ferias: "Ribelatto: Último brindis"
+# es una banda que cierra el año.
+_RE_FESTEJO = re.compile(
+    r'\bbrindis\b|\bano nuevo\b|\bnavidad\b|\bnavidenas?\b|\bfin de ano\b|\baniversario\b'
+    r'|\bcumple|\bjuntada\b|\bcopas\b|\bcaravana\b|\bmoteada\b')
+_RE_BICI = re.compile(r'\bbici|\bpedale|\bciclis|\bcicloturismo\b|\brodada\b|\bbmx\b|\bbest trick\b'
+                      r'|\bcarrera (?:nocturna|\d+ ?k)\b|\bmaraton\b|\brunning\b')
+_RE_DJ = re.compile(r'\bdjs?\b|\bline ?up\b|\bdress code\b')
+# "DJs en vivo" no es un show, y "Show en X. Entradas por Alpogo" lo escribe la
+# fuente para todo lo que se vende ahí.
+_RE_RELLENO = re.compile(r'\b(?:djs?|sets?)(?: sets?)? en vivo\b|\bshow en [^.]*\. entradas por \w+')
+_RE_ARTISTA = re.compile(r'\btributo\b|\bhomenaje a\b|\bfestival\b|\bmusicos\b|\bsinfonia\b|\bcantantes?\b|\bguitarreada\b')
+
+
+def leer_fiestas(ruta: Path = RUTA_FIESTAS) -> list[str]:
+    try:
+        lineas = ruta.read_text(encoding='utf-8').splitlines()
+    except OSError:
+        return []
+    return [_norm(l) for l in lineas if l.strip() and not l.strip().startswith('#')]
+
+
+def es_salida_sin_show(ev: dict) -> bool:
+    """Bicicleteada, fiesta, cena o brindis sin nada cultural anunciado. Ante la
+    duda (el título no dice qué es) se queda."""
+    if ev.get('fuente') not in _FUENTES_AGENDA:
+        return False
+    titulo, rubro = _norm(ev.get('titulo', '')), ev.get('categoria') or 'otros'
+    texto = f"{titulo} {_norm(ev.get('sinopsis') or '')}"
+    if rubro in ('ferias', 'otros'):
+        candidata = (_RE_SALIDA_SIN_SHOW.search(titulo)
+                     or (rubro == 'ferias' and _RE_FESTEJO.search(titulo))
+                     or _RE_BICI.search(texto) or _RE_DJ.search(texto))
+    elif rubro == 'musica':  # los bailes con DJ salen como música
+        candidata = re.search(r'\bfiestas?\b|\bparty\b', titulo) and _RE_DJ.search(texto)
+    else:
+        return False
+    limpio = _RE_RELLENO.sub(' ', texto)
+    return bool(candidata) and not (_RE_CULTURAL.search(limpio) or _RE_ARTISTA.search(limpio))
+
+
+# Bandas que llegan sin rubro: el título es solo el nombre. Se reconocen por lo
+# que cuenta la descripción o por la sala. Importa porque "otros" va en segundo
+# plano en la web y ahí casi no se ven.
+_RE_BANDA = re.compile(
+    r'\bbandas?\b|\ben vivo\b|\brecital|\bconcierto|\btributo\b|\bcancion(?:es|ero)\b|\bacustic'
+    r'|\bguitarras?\b|\bpiano\b|\bpresentacion de disco\b|\bdisco nuevo\b|\bshow de\b|\bhomenaje a\b|\bsolista\b'
+    r'|\b(?:reggae|metal|punk|grunge|rock|blues|funk|soul|samba|folk)\b')
+_SALAS_DE_MUSICA = re.compile(
+    r'\b(pura vida|ciudad de gatos|casa unclan|blondie|la maga|puerta b|comunidad ferroviaria'
+    r'|garage 46|desafinado|sala aurea|la macacha|esquina america|salas volta)\b')
+_RE_NO_ES_MUSICA = re.compile(
+    r'\btaller|\bclases?\b|\bkaraoke\b|\bnavegacion\b|\bvisita\b|\bcaminata\b|\brecorrid|\bproyeccion'
+    r'|\bperformatic|\bmuestra\b|\bbienal\b|\bbano sonoro\b|\bsanacion\b|\bk ?-?pop\b|\bpapa noel\b')
+
+
+def rescatar_musica(eventos: list[dict]) -> list[dict]:
+    """Pasa a 'musica' lo que es claramente un show de música: lo que llegó sin
+    rubro, y lo que cayó en ferias por "aniversario" o "despedida de año"."""
+    salida, siempre = [], leer_fiestas()
+    for ev in eventos:
+        rubro = ev.get('categoria') or 'otros'
+        popular = any(f in _norm(ev.get('titulo', '')) for f in siempre)
+        if not popular and ev.get('fuente') in _FUENTES_AGENDA and (rubro == 'otros' or (
+                rubro == 'ferias' and not _RE_SALIDA_SIN_SHOW.search(_norm(ev.get('titulo', ''))))):
+            texto = f"{_norm(ev.get('titulo', ''))} {_norm(ev.get('sinopsis') or '')}"
+            limpio = _RE_RELLENO.sub(' ', texto)
+            if not (_RE_NO_ES_MUSICA.search(texto) or _RE_BICI.search(texto)) and (
+                    _RE_BANDA.search(limpio)
+                    or (_SALAS_DE_MUSICA.search(_norm(ev.get('lugar', ''))) and not _RE_DJ.search(texto))):
+                ev = {**ev, 'categoria': 'musica'}
+        salida.append(ev)
+    return salida
+
+
 def sacar_ferias(eventos: list[dict]) -> tuple[list[dict], list[dict]]:
     """Devuelve (eventos, ferias descartadas). Las descartadas quedan en
     _revisar.json: Genda no trae descripción y ahí solo se juzga el título."""
     quedan, afuera = [], []
+    siempre = leer_fiestas()
     for ev in eventos:
-        if str(ev.get('fecha') or '')[:10] >= FERIAS_DESDE and es_feria_de_puestos(ev):
+        dia = str(ev.get('fecha') or '')[:10]
+        titulo = _norm(ev.get('titulo', ''))
+        if any(f in titulo for f in siempre):
+            quedan.append(ev)
+        elif ((dia >= FERIAS_DESDE and es_feria_de_puestos(ev))
+              or (dia >= SIN_SHOW_DESDE and es_salida_sin_show(ev))):
             afuera.append({k: ev.get(k, '') for k in ('titulo', 'lugar', 'fecha', 'fuente', 'url')})
         else:
             quedan.append(ev)
