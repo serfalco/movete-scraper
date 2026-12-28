@@ -127,3 +127,12 @@ def test_muestras_de_arte_siguen_en_plasticas():
     assert d('Muestra de fotografía en el Dardo Rocha') == 'a-plasticas'
     assert d('Muestra colectiva de pintores platenses') == 'a-plasticas'
     assert d('Taller de cerámica') == 'taller'
+
+
+def test_bandas_por_estilo_solo_desde_otros():
+    from core.normalizar import detectar_categoria as d
+    assert d('Mr. Collins - Tributo a Phil Collins + Genesis') == 'musica'
+    assert d('La Jam de Blues La Plata') == 'musica'
+    assert d('Lúmina - Funk, Soul & R&B') == 'musica'
+    assert d('Tributo a Tini - danza') == 'danza'
+    assert d('Tributo a Lorca', default='teatro') == 'teatro'
