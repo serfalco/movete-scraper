@@ -1,0 +1,19 @@
+# Fiestas y encuentros que entran siempre en "Ferias y fiestas", aunque la
+# fuente traiga solo el título y no cuente que hay bandas o bailes.
+# Una por línea; se busca en el título, sin distinguir mayúsculas ni acentos.
+# Para sumar otra, agregarla acá. Lo cargado en la planilla tampoco se filtra.
+
+tomate platense
+fiesta del tomate
+alcaucil
+vino de la costa
+fiesta del inmigrante
+colectividades
+ano nuevo chino
+quema de momos
+fiesta provincial
+fiesta nacional
+fiesta popular
+
+# Ya publicada antes de este criterio (27/12/2026): se queda hasta que pase.
+fiesta 3 ciudades
