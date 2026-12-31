@@ -5,3 +5,6 @@
 
 # 31/12/2026: Qué Hay y la planilla lo nombran distinto y quedaban dos fichas.
 ano nuevo chino 2027 | Año Nuevo Chino en La Plata
+
+# 31/12/2026: Genda dice "muñecos" y la planilla "momos": es la misma quema.
+quema de munecos de fin de ano | Quema de Momos 2027 (entrada libre)

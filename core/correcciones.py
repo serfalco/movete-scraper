@@ -382,3 +382,22 @@ def aplicar_titulos(eventos: list[dict], reglas=None) -> list[dict]:
         nuevo = next((n for t, n in reglas if t in titulo), None)
         salida.append({**ev, 'titulo': nuevo} if nuevo else ev)
     return salida
+
+
+RUTA_TEXTOS = RUTA.parent / "correcciones_textos.txt"
+
+
+def aplicar_textos(eventos: list[dict], reglas=None) -> list[dict]:
+    """Descripción para eventos que la fuente publica sin texto
+    (data/correcciones_textos.txt). La que ya viene no se toca."""
+    if reglas is None:
+        reglas = leer_lugares(RUTA_TEXTOS)
+    salida = []
+    for ev in eventos:
+        if not str(ev.get('sinopsis') or '').strip():
+            titulo = _norm(ev.get('titulo', ''))
+            texto = next((x for t, x in reglas if t in titulo), None)
+            if texto:
+                ev = {**ev, 'sinopsis': texto}
+        salida.append(ev)
+    return salida

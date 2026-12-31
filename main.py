@@ -17,7 +17,7 @@ import sys
 from collections import Counter
 from datetime import date, datetime
 
-from core.correcciones import aplicar_correcciones, aplicar_fechas, aplicar_lugares, aplicar_precios, aplicar_titulos, categorias_dudosas, rescatar_musica, sacar_ferias
+from core.correcciones import aplicar_correcciones, aplicar_fechas, aplicar_lugares, aplicar_precios, aplicar_textos, aplicar_titulos, categorias_dudosas, rescatar_musica, sacar_ferias
 from core.normalizar import (agrupar_recorridos, deduplicar, es_futuro, en_sala_cerrada,
                              horarios_en_conflicto)
 from core.repetidos import juntar_repetidos
@@ -384,6 +384,7 @@ def main() -> int:
         eventos.append(evento)
 
     eventos = aplicar_titulos(eventos)  # data/correcciones_titulos.txt
+    eventos = aplicar_textos(eventos)  # data/correcciones_textos.txt
     eventos = aplicar_precios(eventos)  # data/correcciones_precios.txt
     eventos = aplicar_lugares(eventos)  # data/correcciones_lugares.txt
     eventos = deduplicar(eventos)
