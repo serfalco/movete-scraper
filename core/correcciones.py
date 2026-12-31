@@ -401,3 +401,36 @@ def aplicar_textos(eventos: list[dict], reglas=None) -> list[dict]:
                 ev = {**ev, 'sinopsis': texto}
         salida.append(ev)
     return salida
+
+
+# Días en que las 00:00 sí son la hora: las fiestas de después del brindis.
+_DIAS_POST_BRINDIS = ('12-25', '01-01')
+
+
+def quitar_hora_falsa(eventos: list[dict]) -> list[dict]:
+    """Qué Hay publica a las 00:00 lo que no tiene hora anunciada.
+
+    Tomarlo como medianoche corre el show a la noche anterior: el 31/12/2026,
+    diez fichas de enero salían un día antes, contra lo
+    que dicen sus afiches (siete lo confirman). Queda la hora de otra fuente si alguna la trae; si
+    no, la fecha va sin hora y la web dice "Horario a confirmar". Va después de
+    juntar repetidos, que anotan la hora de la otra fuente en 'horario_en_duda'.
+    """
+    salida = []
+    for ev in eventos:
+        ev = dict(ev)
+        dudas = [d for d in ev.get('horario_en_duda', [])
+                 if not (d.get('fuente') == 'quehay' and d.get('hora') == '00:00')]
+        fecha = str(ev.get('fecha') or '')
+        if (ev.get('fuente') == 'quehay' and fecha[11:16] == '00:00'
+                and fecha[5:10] not in _DIAS_POST_BRINDIS):
+            ev['fecha'] = fecha[:10]
+            if dudas:
+                ev['fecha'] += f" {dudas.pop(0)['hora']}:00"
+            print(f" [HORA] {ev.get('titulo')}: {fecha[:16]} -> {ev['fecha']}")
+        if dudas:
+            ev['horario_en_duda'] = dudas
+        else:
+            ev.pop('horario_en_duda', None)
+        salida.append(ev)
+    return salida
