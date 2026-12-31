@@ -1,0 +1,6 @@
+# Descripción para eventos que las fuentes publican sin texto.
+# Formato: un término del título | descripción (en una sola línea, sin barras verticales)
+# Las líneas que empiezan con # son comentarios.
+
+# 31/12/2026: vivelaplata.com.ar, muñecos inscriptos en el registro municipal.
+quema de momos 2027 | La tradicional quema de muñecos de Año Nuevo, de 0:01 a 3:00 de la madrugada del 1° de enero. Los 19 inscriptos en el registro municipal: 72 y 13; 152 y 72; 132 y 45; 485 y 19 (Gonnet); 526 y 17; 131 entre 41 y 42; 46 y 172; 160 y 522; 131 entre 33 y 34; 137 y 52; 169 y 523; 13 entre 522 y 523; 50 y 16 (ex 24, Villa Elisa); 44 y 140; 11 y 32; 38 y 134; 142 y 67; 31 y 40; 68 entre 143 y 144. La inscripción no asegura la habilitación final. Fuente: Vive La Plata.

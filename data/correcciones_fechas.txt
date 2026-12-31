@@ -20,3 +20,6 @@ feria - club de la comedia | 2026-12-27 17:00 | 2026-12-27 18:00
 ano nuevo chino | 2027-02-13 00:00 | 2027-02-13
 ano nuevo chino | 2027-02-13 21:00 | 2027-02-13
 ano nuevo chino | 2027-02-14 21:00 | 2027-02-14
+
+# 31/12/2026: la quema es de 0:01 a 3:00 del 1/1 (vivelaplata.com.ar); Genda la pone a las 23:55.
+quema de munecos de fin de ano | 2026-12-31 23:55 | 2027-01-01 00:01
