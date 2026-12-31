@@ -66,6 +66,31 @@ def aplicar_correcciones(eventos: list[dict], reglas=None) -> tuple[list[dict], 
     return salida, aplicadas
 
 
+# Decisión editorial (31/12/2026): el tarot no se lista. Una obra, una banda o
+# una charla que solo usa la palabra se queda.
+_RE_TAROT = re.compile(r'\btarot')
+_RUBROS_ESCENA = {'teatro', 'musica', 'humor', 'stand-up', 'impro', 'danza', 'infantil', 'cine'}
+
+
+def sacar_tarot(eventos: list[dict]) -> list[dict]:
+    """Saca los encuentros, talleres y consultas de tarot.
+
+    Con la palabra en el título, cualquier rubro que no sea de escena. Solo en
+    la descripción, nada más que "otros" y "taller": una feria o una charla
+    puede nombrarlo al pasar.
+    """
+    salida = []
+    for ev in eventos:
+        rubro = ev.get('categoria') or 'otros'
+        en_titulo = _RE_TAROT.search(_norm(ev.get('titulo', '')))
+        en_texto = _RE_TAROT.search(_norm(ev.get('sinopsis') or ''))
+        if (en_titulo and rubro not in _RUBROS_ESCENA) or (en_texto and rubro in ('otros', 'taller')):
+            print(f" [TAROT] fuera: {ev.get('titulo')} ({ev.get('lugar')})")
+            continue
+        salida.append(ev)
+    return salida
+
+
 def categorias_dudosas(eventos: list[dict]) -> list[dict]:
     """Eventos cuyo título apunta a otro rubro que el asignado, más los que
     quedaron en 'otros'. No se cambia nada: es la lista para mirar."""
