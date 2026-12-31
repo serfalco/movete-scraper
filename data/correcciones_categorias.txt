@@ -59,3 +59,9 @@ retroferia | ferias
 karaoke | musica
 show transformista | humor
 show de transformismo | humor
+
+# 31/12/2026: bandas en vivo que Qué Hay trae sin rubro.
+gran capitan afrobeat | musica
+chicos de la rosa | musica
+maxi 18 kilates | musica
+la roca callejera | musica
