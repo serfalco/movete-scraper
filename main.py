@@ -17,7 +17,7 @@ import sys
 from collections import Counter
 from datetime import date, datetime
 
-from core.correcciones import aplicar_correcciones, aplicar_fechas, quitar_hora_falsa, aplicar_lugares, aplicar_precios, aplicar_textos, aplicar_titulos, categorias_dudosas, rescatar_musica, sacar_ferias
+from core.correcciones import aplicar_correcciones, aplicar_fechas, quitar_hora_falsa, aplicar_lugares, aplicar_precios, aplicar_textos, aplicar_titulos, categorias_dudosas, rescatar_musica, sacar_ferias, sacar_tarot
 from core.localidades import aplicar_localidades, direcciones_dudosas
 from core.normalizar import (agrupar_recorridos, deduplicar, es_futuro, en_sala_cerrada,
                              horarios_en_conflicto)
@@ -405,6 +405,7 @@ def main() -> int:
     eventos = quitar_hora_falsa(eventos)  # las 00:00 de Qué Hay = sin hora
     eventos, correcciones = aplicar_correcciones(eventos)
     eventos = rescatar_musica(eventos)
+    eventos = sacar_tarot(eventos)
     eventos, ferias = sacar_ferias(eventos)
     _guardar_revisar(conflictos, correcciones, categorias_dudosas(eventos), ferias, repetidos,
                      localidades, direcciones_dudosas(eventos))
