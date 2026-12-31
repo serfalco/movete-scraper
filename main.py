@@ -20,6 +20,7 @@ from datetime import date, datetime
 from core.correcciones import aplicar_correcciones, aplicar_fechas, aplicar_lugares, aplicar_precios, aplicar_titulos, categorias_dudosas, rescatar_musica, sacar_ferias
 from core.normalizar import (agrupar_recorridos, deduplicar, es_futuro, en_sala_cerrada,
                              horarios_en_conflicto)
+from core.repetidos import juntar_repetidos
 
 from scrapers import (
     livepass,
@@ -216,7 +217,8 @@ REVISAR_PATH = "_revisar.json"
 
 def _guardar_revisar(conflictos: list[dict], correcciones: list[dict] = (),
                      dudosas: list[dict] = (),
-                     ferias: list[dict] = ()) -> None:
+                     ferias: list[dict] = (),
+                     repetidos: list[dict] = ()) -> None:
     """Casos para que una persona mire: horarios que no coinciden entre
     fuentes (se publica uno y la tarjeta dice "confirmá el horario"), las
     correcciones manuales de rubro que se aplicaron y los rubros dudosos.
@@ -235,6 +237,9 @@ def _guardar_revisar(conflictos: list[dict], correcciones: list[dict] = (),
     print(f"--- Ferias de puestos que no se publican: {len(ferias)} ---")
     for c in ferias:
         print(f" {c['fecha'][:16]} {c['titulo']} ({c['lugar']}, {c['fuente']})")
+    print(f"--- Repetidos con otro nombre, juntados: {len(repetidos)} ---")
+    for c in repetidos:
+        print(f" {c['dia']} queda {c['queda']}, sale {c['sale']}")
     if not CACHE_DIR:
         return
     try:
@@ -244,9 +249,31 @@ def _guardar_revisar(conflictos: list[dict], correcciones: list[dict] = (),
                        "horarios_en_conflicto": conflictos,
                        "correcciones_de_rubro": list(correcciones),
                        "rubros_dudosos": list(dudosas),
-                       "ferias_descartadas": list(ferias)}, f, ensure_ascii=False, indent=2)
+                       "ferias_descartadas": list(ferias),
+                       "repetidos_juntados": list(repetidos)}, f, ensure_ascii=False, indent=2)
     except OSError as e:
         print(f" [AVISO] no se pudo guardar {REVISAR_PATH}: {e}")
+
+
+AGENDA_PATH = "_agenda.json"
+
+
+def _guardar_agenda(eventos: list[dict]) -> None:
+    """Lista corta de lo que ya está en la agenda. La usa el Worker de
+    movete.info para avisar en /sumar/ que un evento ya está cargado. Van
+    solo los de otras fuentes: los de la comunidad el Worker los tiene en su
+    base, al día."""
+    if not CACHE_DIR:
+        return
+    lista = [{"titulo": e["titulo"], "fecha": e["fecha"][:10], "hora": e["fecha"][11:16],
+              "lugar": e.get("lugar", ""), "direccion": e.get("direccion", "")}
+             for e in eventos if e.get("fuente") != "comunidad"]
+    try:
+        os.makedirs(CACHE_DIR, exist_ok=True)
+        with open(os.path.join(CACHE_DIR, AGENDA_PATH), "w", encoding="utf-8") as f:
+            json.dump(lista, f, ensure_ascii=False, indent=1)
+    except OSError as e:
+        print(f" [AVISO] no se pudo guardar {AGENDA_PATH}: {e}")
 
 
 def main() -> int:
@@ -361,10 +388,12 @@ def main() -> int:
     eventos = aplicar_lugares(eventos)  # data/correcciones_lugares.txt
     eventos = deduplicar(eventos)
     eventos, conflictos = horarios_en_conflicto(eventos)
+    eventos, repetidos = juntar_repetidos(eventos)  # mismo evento, otras palabras
     eventos, correcciones = aplicar_correcciones(eventos)
     eventos = rescatar_musica(eventos)
     eventos, ferias = sacar_ferias(eventos)
-    _guardar_revisar(conflictos, correcciones, categorias_dudosas(eventos), ferias)
+    _guardar_revisar(conflictos, correcciones, categorias_dudosas(eventos), ferias, repetidos)
+    _guardar_agenda(eventos)
 
     def _nombrar_recorrido(grupo):
         if grupo[0].get("fuente") == "genda":
