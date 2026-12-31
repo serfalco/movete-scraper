@@ -53,4 +53,9 @@ no te va a gustar | musica
 
 # 31/12/2026: el lugar o la palabra "humor" los mandaba a otro rubro.
 ghg trio | musica
-arrancamos el 2027 cantando | ferias
+# Karaoke = Música / Karaoke; transformismo = Humor / Transformismo (la web pone
+# el subrubro sola, por el título).
+retroferia | ferias
+karaoke | musica
+show transformista | humor
+show de transformismo | humor
