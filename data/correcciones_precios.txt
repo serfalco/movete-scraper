@@ -1,0 +1,10 @@
+# Precio en pesos de eventos que la fuente publica sin precio.
+# Formato: un término del título | precio (solo números)
+# Las líneas que empiezan con # son comentarios.
+
+# 31/12/2026: bon-odori.com.ar, entrada general (9/1/2027).
+bon odori | 25000
+
+# 31/12/2026: gratis según su fuente (0 = se publica "Gratis").
+ano nuevo chino | 0
+global game jam 2027 | 0
