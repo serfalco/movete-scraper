@@ -9,3 +9,6 @@
 
 # 16/12/2026: Genda no trae la sala; su página dice "Cuarto Propio Libros, calle 42 entre 8 y 9".
 club de lectura silenciosa | Cuarto Propio Libros
+
+# 31/12/2026: Genda no trae el lugar y salía repetido con Qué Hay (bon-odori.com.ar: calle 186 esq. 482).
+bon odori | Colonia Urquiza (Calle 186 y 482)

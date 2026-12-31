@@ -262,6 +262,13 @@ _RE_NAVIDAD = re.compile(r'navid|crismas|christmas|xmas|nochebuena|post ?brindis
 _RE_ANIO_NUEVO = re.compile(r'ano nuevo|new year|fin de ano|post ?brindis|despues del brindis')
 
 
+def _leer_fecha_correcta(texto: str) -> tuple[datetime, bool]:
+    """(fecha, tiene_hora). Solo el día = la hora no está anunciada."""
+    if len(texto) == 10:
+        return datetime.strptime(texto, '%Y-%m-%d'), False
+    return datetime.strptime(texto, '%Y-%m-%d %H:%M'), True
+
+
 def leer_fechas(ruta: Path = RUTA_FECHAS) -> list[tuple[str, str, str]]:
     """[(termino, fecha_publicada, fecha_correcta)] de data/correcciones_fechas.txt."""
     reglas = []
@@ -276,8 +283,8 @@ def leer_fechas(ruta: Path = RUTA_FECHAS) -> list[tuple[str, str, str]]:
         partes = [p.strip() for p in linea.split('|')]
         try:
             termino, antes, ahora = partes
-            for f in (antes, ahora):
-                datetime.strptime(f, '%Y-%m-%d %H:%M')
+            datetime.strptime(antes, '%Y-%m-%d %H:%M')
+            _leer_fecha_correcta(ahora)
             if not _norm(termino):
                 raise ValueError
         except ValueError:
@@ -310,12 +317,68 @@ def aplicar_fechas(eventos: list[dict], reglas=None) -> list[dict]:
             salida.append(ev)
             continue
         titulo = _norm(ev.get('titulo', ''))
-        nueva = next((datetime.strptime(ahora, '%Y-%m-%d %H:%M') for t, antes, ahora in reglas
-                      if t in titulo and crudo[:16] == antes), None)
+        nueva, con_hora = next((_leer_fecha_correcta(ahora) for t, antes, ahora in reglas
+                      if t in titulo and crudo[:16] == antes), (None, True))
         if nueva is None and _es_post_brindis(ev, f):
             nueva = f + timedelta(days=1)
         if nueva:
-            print(f" [FECHA] {ev.get('titulo')}: {crudo[:16]} -> {nueva:%Y-%m-%d %H:%M}")
-            ev = {**ev, 'fecha': nueva.strftime('%Y-%m-%d %H:%M:%S')}
+            fecha = nueva.strftime('%Y-%m-%d %H:%M:%S' if con_hora else '%Y-%m-%d')
+            print(f" [FECHA] {ev.get('titulo')}: {crudo[:16]} -> {fecha}")
+            ev = {**ev, 'fecha': fecha}
         salida.append(ev)
+    return salida
+
+
+RUTA_PRECIOS = RUTA.parent / "correcciones_precios.txt"
+
+
+def leer_precios(ruta: Path = RUTA_PRECIOS) -> list[tuple[str, int]]:
+    """[(termino, precio)] de data/correcciones_precios.txt."""
+    reglas = []
+    try:
+        lineas = ruta.read_text(encoding='utf-8').splitlines()
+    except OSError:
+        return reglas
+    for n, linea in enumerate(lineas, 1):
+        linea = linea.strip()
+        if not linea or linea.startswith('#'):
+            continue
+        termino, _, precio = linea.rpartition('|')
+        termino, precio = _norm(termino), precio.strip()
+        if not termino or not precio.isdigit():
+            print(f" [AVISO] {ruta.name}:{n} no se entiende: {linea!r}")
+            continue
+        reglas.append((termino, int(precio)))
+    return reglas
+
+
+def aplicar_precios(eventos: list[dict], reglas=None) -> list[dict]:
+    """Completa el precio que la fuente no trae. El que ya viene no se toca."""
+    if reglas is None:
+        reglas = leer_precios()
+    salida = []
+    for ev in eventos:
+        if ev.get('precio') is None and not ev.get('precio_texto'):
+            titulo = _norm(ev.get('titulo', ''))
+            precio = next((p for t, p in reglas if t in titulo), None)
+            if precio is not None:
+                ev = {**ev, 'precio': precio, 'moneda': 'ARS'}
+        salida.append(ev)
+    return salida
+
+
+RUTA_TITULOS = RUTA.parent / "correcciones_titulos.txt"
+
+
+def aplicar_titulos(eventos: list[dict], reglas=None) -> list[dict]:
+    """Un solo nombre para lo que cada fuente titula distinto
+    (data/correcciones_titulos.txt, mismo formato que los lugares): así
+    todas las fechas caen en una misma ficha."""
+    if reglas is None:
+        reglas = leer_lugares(RUTA_TITULOS)
+    salida = []
+    for ev in eventos:
+        titulo = _norm(ev.get('titulo', ''))
+        nuevo = next((n for t, n in reglas if t in titulo), None)
+        salida.append({**ev, 'titulo': nuevo} if nuevo else ev)
     return salida

@@ -1,0 +1,7 @@
+# Un solo título para lo que las fuentes nombran distinto.
+# Formato: un término del título | título que se publica
+# Ojo: alcanza a todo evento cuyo título contenga el término.
+# Las líneas que empiezan con # son comentarios.
+
+# 31/12/2026: Qué Hay y la planilla lo nombran distinto y quedaban dos fichas.
+ano nuevo chino 2027 | Año Nuevo Chino en La Plata
