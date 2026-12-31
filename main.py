@@ -18,6 +18,7 @@ from collections import Counter
 from datetime import date, datetime
 
 from core.correcciones import aplicar_correcciones, aplicar_fechas, quitar_hora_falsa, aplicar_lugares, aplicar_precios, aplicar_textos, aplicar_titulos, categorias_dudosas, rescatar_musica, sacar_ferias
+from core.localidades import aplicar_localidades, direcciones_dudosas
 from core.normalizar import (agrupar_recorridos, deduplicar, es_futuro, en_sala_cerrada,
                              horarios_en_conflicto)
 from core.repetidos import juntar_repetidos
@@ -218,7 +219,9 @@ REVISAR_PATH = "_revisar.json"
 def _guardar_revisar(conflictos: list[dict], correcciones: list[dict] = (),
                      dudosas: list[dict] = (),
                      ferias: list[dict] = (),
-                     repetidos: list[dict] = ()) -> None:
+                     repetidos: list[dict] = (),
+                     localidades: list[dict] = (),
+                     direcciones: list[dict] = ()) -> None:
     """Casos para que una persona mire: horarios que no coinciden entre
     fuentes (se publica uno y la tarjeta dice "confirmá el horario"), las
     correcciones manuales de rubro que se aplicaron y los rubros dudosos.
@@ -240,6 +243,12 @@ def _guardar_revisar(conflictos: list[dict], correcciones: list[dict] = (),
     print(f"--- Repetidos con otro nombre, juntados: {len(repetidos)} ---")
     for c in repetidos:
         print(f" {c['dia']} queda {c['queda']}, sale {c['sale']}")
+    print(f"--- Localidades corregidas: {len(localidades)} ---")
+    for c in localidades:
+        print(f" {c['titulo']} ({c['lugar']}): {c['antes']!r} -> {c['ahora']}")
+    print(f"--- Direcciones que quizás no son de La Plata: {len(direcciones)} ---")
+    for c in direcciones:
+        print(f" {c['titulo']} ({c['lugar']}): {c['direccion']}")
     if not CACHE_DIR:
         return
     try:
@@ -250,7 +259,9 @@ def _guardar_revisar(conflictos: list[dict], correcciones: list[dict] = (),
                        "correcciones_de_rubro": list(correcciones),
                        "rubros_dudosos": list(dudosas),
                        "ferias_descartadas": list(ferias),
-                       "repetidos_juntados": list(repetidos)}, f, ensure_ascii=False, indent=2)
+                       "repetidos_juntados": list(repetidos),
+                       "localidades_corregidas": list(localidades),
+                       "direcciones_dudosas": list(direcciones)}, f, ensure_ascii=False, indent=2)
     except OSError as e:
         print(f" [AVISO] no se pudo guardar {REVISAR_PATH}: {e}")
 
@@ -387,6 +398,7 @@ def main() -> int:
     eventos = aplicar_textos(eventos)  # data/correcciones_textos.txt
     eventos = aplicar_precios(eventos)  # data/correcciones_precios.txt
     eventos = aplicar_lugares(eventos)  # data/correcciones_lugares.txt
+    eventos, localidades = aplicar_localidades(eventos)  # data/correcciones_localidades.txt
     eventos = deduplicar(eventos)
     eventos, conflictos = horarios_en_conflicto(eventos)
     eventos, repetidos = juntar_repetidos(eventos)  # mismo evento, otras palabras
@@ -394,7 +406,8 @@ def main() -> int:
     eventos, correcciones = aplicar_correcciones(eventos)
     eventos = rescatar_musica(eventos)
     eventos, ferias = sacar_ferias(eventos)
-    _guardar_revisar(conflictos, correcciones, categorias_dudosas(eventos), ferias, repetidos)
+    _guardar_revisar(conflictos, correcciones, categorias_dudosas(eventos), ferias, repetidos,
+                     localidades, direcciones_dudosas(eventos))
     _guardar_agenda(eventos)
 
     def _nombrar_recorrido(grupo):
