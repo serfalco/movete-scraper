@@ -1,0 +1,22 @@
+# Localidad verdadera de las salas que una fuente publica como "La Plata".
+# Se aplica en cada corrida, a todas las fuentes.
+#
+# Formato: palabras del nombre de la sala, una barra vertical y la localidad.
+#   sauce espacio verde | Berisso
+# "excluir" saca los eventos de esa sala: queda fuera de la zona de MoVeTe
+# (La Plata, Berisso, Ensenada y alrededores).
+# Las líneas que empiezan con # son comentarios.
+#
+# No hace falta anotar lo que se detecta solo (core/localidades.py): Punta Lara
+# es de Ensenada, y una calle del 1 al 31 que cruza con 143 a 180 es de Berisso.
+
+# 31/12/2026: Guevara 402, Chacarita, Ciudad de Buenos Aires (agendacultural15.com/nempla).
+nempla | excluir
+# 31/12/2026: dato de Tres y berissociudad.com.ar.
+sauce espacio verde | Berisso
+# 31/12/2026: ritmolibre.ar la da en Ensenada (Brasil y Eva Perón).
+club fuerte barragan | Ensenada
+# 31/12/2026: Costanera Almirante Brown, "en Punta Lara" según el propio evento.
+lovemo | Punta Lara, Ensenada
+# 31/12/2026: dondetoca.app la da en Berisso, sin calle.
+club villa espana | Berisso
