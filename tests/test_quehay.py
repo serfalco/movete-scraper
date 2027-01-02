@@ -1,8 +1,12 @@
 """Pruebas del scraper de Qué Hay. Offline: HTML armado como el del sitio."""
+import json
+import os
+import tempfile
 import unittest
 from datetime import date
+from unittest import mock
 
-from scrapers.quehay import _url_vigente, hora_local, parsear
+from scrapers.quehay import _url_vigente, hora_local, parsear, sin_hora_de_hoy
 
 
 def ficha(nombre='Safaera: Fiesta de Navidad', sala='Club San Luis',
@@ -20,6 +24,20 @@ def ficha(nombre='Safaera: Fiesta de Navidad', sala='Club San Luis',
 
 
 class QueHayTests(unittest.TestCase):
+    def test_recupera_los_de_hoy_sin_hora(self):
+        u = 'https://www.quehaylp.com/evento/'
+        previos = [{'url': u + 'a', 'fecha': '2027-01-02 00:00:00'},
+                   {'url': u + 'b', 'fecha': '2027-01-02 21:00:00'},
+                   {'url': u + 'c', 'fecha': '2027-01-03 00:00:00'},
+                   {'url': 'https://otro.com/evento/d', 'fecha': '2027-01-02 00:00:00'}]
+        with tempfile.TemporaryDirectory() as tmp:
+            with open(os.path.join(tmp, 'quehay.json'), 'w', encoding='utf-8') as f:
+                json.dump(previos, f)
+            with mock.patch.dict(os.environ, {'MOVETE_CACHE_DIR': tmp}):
+                self.assertEqual(sin_hora_de_hoy(date(2027, 1, 2)), [u + 'a'])
+        with mock.patch.dict(os.environ, {'MOVETE_CACHE_DIR': '/no/existe'}):
+            self.assertEqual(sin_hora_de_hoy(date(2027, 1, 2)), [])
+
     def test_hora_utc_a_la_plata(self):
         self.assertEqual(hora_local('2026-12-16T13:00:00.000Z'), '2026-12-16 10:00:00')
         # 00:30 UTC del 20 son las 21:30 del 19 en La Plata

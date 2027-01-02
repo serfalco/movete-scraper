@@ -17,6 +17,8 @@ convierte a hora argentina antes de armar el evento.
 Cine afuera: las funciones de los Cinema (Rocha, San Martín, City...) las
 cubre movete-cine.
 """
+import json
+import os
 import re
 from datetime import date, datetime, timedelta, timezone
 
@@ -109,12 +111,37 @@ def parsear(html_pagina: str, url: str = "") -> list:
     return eventos
 
 
+def sin_hora_de_hoy(hoy: date | None = None) -> list:
+    """Fichas de hoy a las 00:00 (= sin hora anunciada) de la corrida anterior.
+
+    Apenas empieza el día, Qué Hay las da por pasadas y las saca del sitemap,
+    aunque el show sea a la noche. El 02/01/2027 se cayeron así seis de ese día.
+    Se vuelve a pedir su página: si la dieron de baja, no entran.
+    """
+    carpeta = os.environ.get("MOVETE_CACHE_DIR", "")
+    if not carpeta:
+        return []
+    try:
+        with open(os.path.join(carpeta, "quehay.json"), encoding="utf-8") as f:
+            previos = json.load(f)
+    except (OSError, ValueError):
+        return []
+    inicio = f"{(hoy or date.today()).isoformat()} 00:00"
+    return [ev["url"] for ev in previos
+            if str(ev.get("fecha") or "").startswith(inicio)
+            and str(ev.get("url") or "").startswith(BASE + "evento/")]
+
+
 def scrape() -> list:
     urls = urls_de_sitemap(BASE, filtro=_url_vigente, limite=400,
                            etiqueta="quehay")
     if not urls:
         print("  quehay: el sitemap no respondio")
         return []
+    faltan = [u for u in dict.fromkeys(sin_hora_de_hoy()) if u not in urls]
+    if faltan:
+        print(f"  quehay: {len(faltan)} de hoy sin hora que ya no estan en el sitemap")
+        urls = urls + faltan
     eventos = recorrer(urls, parsear, etiqueta="quehay", pausa=0.4)
     print(f"  quehay: {len(eventos)} eventos en La Plata")
     return eventos
